@@ -49,28 +49,26 @@ def button_or_callback(label: str, callback: str, url: str = "") -> InlineKeyboa
     return InlineKeyboardButton(label, callback_data=callback)
 
 
-def start_keyboard() -> InlineKeyboardMarkup:
+def start_keyboard(private: bool = True) -> InlineKeyboardMarkup:
     channel_url = configured_url("PEDAGOGIKA_CHANNEL_URL")
-    app_url = configured_url("PEDAGOGIKA_APP_URL")
-    support_url = configured_url("PEDAGOGIKA_SUPPORT_URL")
-
-    rows = [
-        [button_or_callback("подробнее о канале", "channel", channel_url)],
-        [InlineKeyboardButton("Оплатить доступ", callback_data="access")],
-        [InlineKeyboardButton("Купить в подарок", callback_data="gift")],
-    ]
-    if app_url:
-        rows.append([InlineKeyboardButton("Перейти в приложение", web_app=WebAppInfo(url=app_url))])
-    else:
-        rows.append([InlineKeyboardButton("Перейти в приложение", callback_data="app")])
-    rows.append([button_or_callback("Служба поддержки", "support", support_url)])
-    return InlineKeyboardMarkup(rows)
+    app_url = configured_url("PEDAGOGIKA_APP_URL") or "https://leki57339-coder.github.io/pedagogika/"
+    support_url = configured_url("PEDAGOGIKA_SUPPORT_URL") or "https://t.me/pedagogikasupport_bot"
+    app_label = "🌐 Перейти в приложение"
+    app_button = (InlineKeyboardButton(app_label, web_app=WebAppInfo(url=app_url)) if private
+                  else InlineKeyboardButton(app_label, url=app_url))
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("💳 Оплатить доступ", callback_data="access")],
+        [button_or_callback("🧁 Подробнее о канале", "channel", channel_url)],
+        [InlineKeyboardButton("🎁 Купить в подарок", callback_data="gift")],
+        [app_button],
+        [InlineKeyboardButton("👩🏻‍💻 Служба поддержки", url=support_url)],
+    ])
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if update.message is None:
         return
-    await update.message.reply_text(START_TEXT, reply_markup=start_keyboard())
+    await update.message.reply_text(START_TEXT, reply_markup=start_keyboard(private=update.message.chat.type == "private"))
 
 
 async def button_click(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -80,14 +78,14 @@ async def button_click(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     await query.answer()
 
     responses = {
-        "channel": "Ссылка на канал ещё не настроена. Добавьте PEDAGOGIKA_CHANNEL_URL в переменные бота.",
-        "access": "Оплата доступа пока не подключена. Кнопка уже готова для будущего способа оплаты.",
-        "gift": "Подарочная подписка пока не подключена. Кнопка уже добавлена в меню.",
+        "channel": "Ссылка на канал пока недоступна. А пока можно посмотреть материалы в приложении.",
+        "access": "Оплата доступа пока недоступна. Никаких списаний не будет.",
+        "gift": "Подарочный доступ пока недоступен. Никаких списаний не будет.",
         "app": "Ссылка на Mini App ещё не настроена. Добавьте PEDAGOGIKA_APP_URL в переменные бота.",
-        "support": "Служба поддержки ещё не настроена. Добавьте PEDAGOGIKA_SUPPORT_URL в переменные бота.",
+        "support": "Служба поддержки: https://t.me/pedagogikasupport_bot",
     }
     text = responses.get(query.data)
-    if text:
+    if text and query.message is not None:
         await query.message.reply_text(text)
 
 
@@ -118,7 +116,7 @@ def run() -> None:
             url_path=webhook_path,
             webhook_url=webhook_url,
             secret_token=webhook_secret,
-            drop_pending_updates=True,
+            drop_pending_updates=False,
         )
     else:
         log.info("WEBHOOK_URL не задан, запускаю polling")
