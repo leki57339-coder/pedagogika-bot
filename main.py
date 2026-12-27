@@ -11,7 +11,7 @@ import os
 from urllib.parse import urlparse
 
 from dotenv import load_dotenv
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
 load_dotenv()
@@ -49,18 +49,14 @@ def button_or_callback(label: str, callback: str, url: str = "") -> InlineKeyboa
     return InlineKeyboardButton(label, callback_data=callback)
 
 
-def start_keyboard(private: bool = True) -> InlineKeyboardMarkup:
+def start_keyboard() -> InlineKeyboardMarkup:
     channel_url = configured_url("PEDAGOGIKA_CHANNEL_URL")
-    app_url = configured_url("PEDAGOGIKA_APP_URL") or "https://leki57339-coder.github.io/pedagogika/"
     support_url = configured_url("PEDAGOGIKA_SUPPORT_URL") or "https://t.me/pedagogikasupport_bot"
-    app_label = "🌐 Перейти в приложение"
-    app_button = (InlineKeyboardButton(app_label, web_app=WebAppInfo(url=app_url)) if private
-                  else InlineKeyboardButton(app_label, url=app_url))
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("💳 Оплатить доступ", callback_data="access")],
         [button_or_callback("🧁 Подробнее о канале", "channel", channel_url)],
         [InlineKeyboardButton("🎁 Купить в подарок", callback_data="gift")],
-        [app_button],
+        [InlineKeyboardButton("🎟️Промокод", callback_data="promo")],
         [InlineKeyboardButton("👩🏻‍💻 Служба поддержки", url=support_url)],
     ])
 
@@ -68,7 +64,7 @@ def start_keyboard(private: bool = True) -> InlineKeyboardMarkup:
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if update.message is None:
         return
-    await update.message.reply_text(START_TEXT, reply_markup=start_keyboard(private=update.message.chat.type == "private"))
+    await update.message.reply_text(START_TEXT, reply_markup=start_keyboard())
 
 
 async def button_click(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -78,10 +74,11 @@ async def button_click(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     await query.answer()
 
     responses = {
-        "channel": "Ссылка на канал пока недоступна. А пока можно посмотреть материалы в приложении.",
+        "channel": "Ссылка на канал пока недоступна.",
         "access": "Оплата доступа пока недоступна. Никаких списаний не будет.",
         "gift": "Подарочный доступ пока недоступен. Никаких списаний не будет.",
-        "app": "Ссылка на Mini App ещё не настроена. Добавьте PEDAGOGIKA_APP_URL в переменные бота.",
+        "app": "Приложение временно убрано из меню. Чтобы обновить кнопки, отправьте /start.",
+        "promo": "Активация промокодов пока недоступна.",
         "support": "Служба поддержки: https://t.me/pedagogikasupport_bot",
     }
     text = responses.get(query.data)

@@ -16,19 +16,25 @@ class StartMenuTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(args.args[0], START_TEXT)
         keys = args.kwargs['reply_markup'].inline_keyboard
         self.assertEqual([len(row) for row in keys], [1] * 5)
-        pay, channel, gift, webapp, support = [row[0] for row in keys]
-        self.assertEqual([button.text for button in (pay, channel, gift, webapp, support)], [
+        pay, channel, gift, promo, support = [row[0] for row in keys]
+        self.assertEqual([button.text for button in (pay, channel, gift, promo, support)], [
             '💳 Оплатить доступ', '🧁 Подробнее о канале', '🎁 Купить в подарок',
-            '🌐 Перейти в приложение', '👩🏻‍💻 Служба поддержки'])
+            '🎟️Промокод', '👩🏻‍💻 Служба поддержки'])
         self.assertEqual((pay.callback_data, channel.callback_data, gift.callback_data), ('access', 'channel', 'gift'))
-        self.assertEqual(webapp.web_app.url, 'https://leki57339-coder.github.io/pedagogika/')
+        self.assertEqual(promo.callback_data, 'promo')
         self.assertEqual(support.url, 'https://t.me/pedagogikasupport_bot')
 
-    def test_group_button_is_link(self):
+    def test_no_web_app_even_with_legacy_configuration(self):
         with patch.dict(os.environ, {'PEDAGOGIKA_APP_URL': 'https://example.com/app'}):
-            button = start_keyboard(private=False).inline_keyboard[3][0]
-            self.assertEqual(button.url, 'https://example.com/app')
-            self.assertIsNone(button.web_app)
+            keys = [button for row in start_keyboard().inline_keyboard for button in row]
+            self.assertTrue(all(button.web_app is None for button in keys))
+            self.assertFalse(any(button.url == 'https://example.com/app' for button in keys))
+
+    async def test_promo_explains_status(self):
+        query = SimpleNamespace(answer=AsyncMock(), data='promo', message=SimpleNamespace(reply_text=AsyncMock()))
+        await button_click(SimpleNamespace(callback_query=query), None)
+        query.answer.assert_awaited_once()
+        query.message.reply_text.assert_awaited_once_with('Активация промокодов пока недоступна.')
 
     async def test_purchase_buttons_do_not_charge(self):
         for action in ('access', 'gift'):

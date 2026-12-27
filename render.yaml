@@ -10,8 +10,6 @@ services:
         sync: false
       - key: PEDAGOGIKA_CHANNEL_URL
         sync: false
-      - key: PEDAGOGIKA_APP_URL
-        value: https://leki57339-coder.github.io/pedagogika/
       - key: PEDAGOGIKA_SUPPORT_URL
         sync: false
       - key: TELEGRAM_WEBHOOK_SECRET
